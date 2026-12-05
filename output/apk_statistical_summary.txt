@@ -1,0 +1,83 @@
+========================================================================
+   REAL-APK ON-DEVICE PERSISTENCE & FORENSIC STATISTICAL SUMMARY
+   Total Trials: 700 across 7 Physical Devices
+========================================================================
+
+1. PER-DEVICE TIMING & CONTROL SUMMARY (mean ± SD)
+------------------------------------------------------------------------
+GALAXY_A14 (SM-A145F, Android 15) (n=100, PosCtrl=100.0%):
+  Launch: 1259.10 ± 34.85 ms | Setup: 100.44 ± 11.85 ms
+  BACK Plain Cleanup: 17.40 ± 1.11 ms | BACK Secure Wipe: 31.91 ± 3.99 ms (+83.3%)
+GALAXY_A56 (SM-A566B, Android 17) (n=100, PosCtrl=100.0%):
+  Launch: 534.95 ± 25.37 ms | Setup: 44.50 ± 7.20 ms
+  BACK Plain Cleanup: 11.14 ± 1.60 ms | BACK Secure Wipe: 25.33 ± 5.41 ms (+127.4%)
+GALAXY_A56_B2 (SM-A566B, Android 17) (n=100, PosCtrl=100.0%):
+  Launch: 511.60 ± 29.22 ms | Setup: 43.65 ± 10.08 ms
+  BACK Plain Cleanup: 10.85 ± 1.64 ms | BACK Secure Wipe: 25.60 ± 3.66 ms (+136.0%)
+GALAXY_S26_ULTRA (SM-S948B, Android 17) (n=100, PosCtrl=100.0%):
+  Launch: 254.30 ± 11.09 ms | Setup: 11.33 ± 1.21 ms
+  BACK Plain Cleanup: 2.21 ± 0.14 ms | BACK Secure Wipe: 3.37 ± 0.30 ms (+52.2%)
+REDMI_13_HYPEROS (2404ARN45A, Android 16) (n=100, PosCtrl=100.0%):
+  Launch: 1104.42 ± 43.23 ms | Setup: 57.40 ± 9.13 ms
+  BACK Plain Cleanup: 12.73 ± 1.62 ms | BACK Secure Wipe: 24.30 ± 3.34 ms (+91.0%)
+SAMSUNG_A15 (SM-A155F, Android 15) (n=100, PosCtrl=100.0%):
+  Launch: 674.95 ± 77.93 ms | Setup: 47.15 ± 16.96 ms
+  BACK Plain Cleanup: 11.31 ± 0.52 ms | BACK Secure Wipe: 17.71 ± 0.94 ms (+56.6%)
+SAMSUNG_A34 (SM-A346E, Android 16) (n=100, PosCtrl=100.0%):
+  Launch: 531.00 ± 29.67 ms | Setup: 31.52 ± 6.95 ms
+  BACK Plain Cleanup: 8.31 ± 1.10 ms | BACK Secure Wipe: 14.54 ± 0.70 ms (+74.9%)
+
+2. PROCESS SURVIVAL (H5) & onDestroy() EXECUTION RATE BY EXIT MODE
+------------------------------------------------------------------------
+  HOME          (n=140): process_alive=100.0% | onStop=100.0% | onDestroy=  0.0%
+  BACK          (n=140): process_alive=100.0% | onStop= 99.3% | onDestroy= 99.3%
+  FORCE_STOP    (n=140): process_alive=  0.0% | onStop=  0.0% | onDestroy=  0.0%
+  LOW_MEM_KILL  (n=140): process_alive=  0.0% | onStop= 66.4% | onDestroy=  0.0%
+  CRASH         (n=140): process_alive=  0.0% | onStop=  0.0% | onDestroy=  0.0%
+
+3. PER-LOCATION PERSISTENCE & SQLITE CARVING RATES (%)
+------------------------------------------------------------------------
+Config         ExitMode      |    Files   DB_SQL DB_Carve    Prefs    Cache External   Logcat
+---------------------------------------------------------------------------------------------
+BASELINE       HOME          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%
+BASELINE       BACK          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%
+BASELINE       FORCE_STOP    |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%
+BASELINE       LOW_MEM_KILL  |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%
+BASELINE       CRASH         |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%
+NO_LOGGING     HOME          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+NO_LOGGING     BACK          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+NO_LOGGING     FORCE_STOP    |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+NO_LOGGING     LOW_MEM_KILL  |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+NO_LOGGING     CRASH         |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+PLAIN_CLEANUP  HOME          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+PLAIN_CLEANUP  BACK          |     0.0%     0.0%   100.0%     0.0%     0.0%     0.0%     0.0%
+PLAIN_CLEANUP  FORCE_STOP    |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+PLAIN_CLEANUP  LOW_MEM_KILL  |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+PLAIN_CLEANUP  CRASH         |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+SECURE_WIPE    HOME          |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+SECURE_WIPE    BACK          |     0.0%     0.0%     0.0%     0.0%     0.0%     0.0%     0.0%
+SECURE_WIPE    FORCE_STOP    |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+SECURE_WIPE    LOW_MEM_KILL  |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+SECURE_WIPE    CRASH         |   100.0%   100.0%   100.0%   100.0%   100.0%   100.0%     0.0%
+
+4. ON-DEVICE SHANNON ENTROPY (bits/byte, mean ± SD)
+------------------------------------------------------------------------
+  BASELINE       | HOME   | DB Entropy: 0.2698 ± 0.0004 (n=35)   | File Entropy: 4.4649 ± 0.0553 (n=35)
+  BASELINE       | BACK   | DB Entropy: 0.2697 ± 0.0005 (n=35)   | File Entropy: 4.4581 ± 0.0567 (n=35)
+  BASELINE       | ABRUPT | DB Entropy: 0.2699 ± 0.0004 (n=105)  | File Entropy: 4.4919 ± 0.0647 (n=105)
+  NO_LOGGING     | HOME   | DB Entropy: 0.2699 ± 0.0003 (n=35)   | File Entropy: 4.4728 ± 0.0580 (n=35)
+  NO_LOGGING     | BACK   | DB Entropy: 0.2698 ± 0.0004 (n=35)   | File Entropy: 4.4976 ± 0.0732 (n=35)
+  NO_LOGGING     | ABRUPT | DB Entropy: 0.2698 ± 0.0003 (n=105)  | File Entropy: 4.4971 ± 0.0706 (n=105)
+  PLAIN_CLEANUP  | HOME   | DB Entropy: 0.2699 ± 0.0004 (n=35)   | File Entropy: 4.4944 ± 0.0616 (n=35)
+  PLAIN_CLEANUP  | BACK   | DB Entropy: 0.2686 ± 0.0005 (n=35)   | File Entropy: N/A (deleted)
+  PLAIN_CLEANUP  | ABRUPT | DB Entropy: 0.2698 ± 0.0004 (n=105)  | File Entropy: 4.4890 ± 0.0577 (n=105)
+  SECURE_WIPE    | HOME   | DB Entropy: 0.2698 ± 0.0004 (n=35)   | File Entropy: 4.4658 ± 0.0570 (n=35)
+  SECURE_WIPE    | BACK   | DB Entropy: 0.2119 ± 0.0001 (n=35)   | File Entropy: N/A (deleted)
+  SECURE_WIPE    | ABRUPT | DB Entropy: 0.2698 ± 0.0005 (n=105)  | File Entropy: 4.4762 ± 0.0661 (n=105)
+
+5. STATISTICAL SIGNIFICANCE TESTS
+------------------------------------------------------------------------
+  Cleanup Latency (SECURE_WIPE vs PLAIN_CLEANUP on BACK): Welch t=5.637 (p=1.731e-08), Mann-Whitney U=1034.0 (p=7.384e-07)
+  SQLite Carved Recovery (PLAIN_CLEANUP vs SECURE_WIPE on BACK): z=8.367 (p=0.000e+00)
+  Logcat Persistence (BASELINE vs NO_LOGGING): z=18.708 (p=0.000e+00)
+  Process Survival (HOME vs Abrupt Exits): z=23.664 (p=0.000e+00)

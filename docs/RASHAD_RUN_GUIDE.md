@@ -1,83 +1,52 @@
-# Step-by-Step Lead Guide & Deliverables for Muhammad Rashad Wahedna
-**Role:** Cross-Validation & Statistical Plotting Lead  
-**Team Member:** Muhammad Rashad Wahedna  
-**Project:** Persistence of Sensitive Data on Android After App Closure  
-**Course:** Applied OS, Cyber Defense and AI Agents (Habib University)  
-**Faculty:** Dr. Bilal Wajid, Z. Iqbal, S. Tahir, A. S. Shaikh  
-**Physical Hardware Tested:** Samsung Galaxy A56 5G (`SM-A566B` / Android 17 / API 37)  
+# Real-APK Execution Guide for Muhammad Rashad Wahedna (3–4 Android Phones)
+
+**Role:** Cross-Validation & Statistical Lead  
+**App Package:** `CanaryApp.apk` (`com.osproject.canaryapp`)  
+**Runner Binary:** `apk_experiment_runner.exe` (pure C, statically linked with SQLite3)  
 
 ---
 
-## 1. Rashad's Execution Milestone: COMPLETE (100 Trials)
+## What Changed (Why We Are Re-Running With `CanaryApp.apk`)
 
-Rashad has successfully executed the full **100-trial empirical matrix** on his **Samsung Galaxy A56 5G running Android 17 (API 37)**.
+To satisfy the evaluation feedback, we replaced the `/data/local/tmp` native CLI test with a **real installable Android APK (`CanaryApp.apk`)** that uses real `Activity` lifecycle callbacks (`onCreate()`, `onStop()`, `onDestroy()`).
 
-* **Dataset Path:** `output/experiment_runs_rashad.csv` (100 trials, 101 lines).
-* **Positive Control Pass Rate:** **100.0% (100/100 passed)**.
-* **Master Dataset Status:** Integrated into `output/master_compiled_experiment_data.csv` (400 total trials across 4 devices).
-
-### Rashad's Empirical Results Summary (Android 17):
-```text
-Configuration    | HOME         | BACK         | FORCE_STOP   | LOW_MEM_KILL | CRASH       
------------------------------------------------------------------------------------------
-BASELINE         |      0.00 ms |      0.00 ms |      0.00 ms |      0.00 ms |      0.00 ms
-NO_LOGGING       |      0.00 ms |      0.00 ms |      0.00 ms |      0.00 ms |      0.00 ms
-PLAIN_CLEANUP    |     10.06 ms |      8.27 ms |      0.00 ms |      0.00 ms |      0.00 ms
-SECURE_WIPE      |     18.17 ms |     17.17 ms |      0.00 ms |      0.00 ms |      0.00 ms
-```
+For every single trial (100 trials per phone, ~7–8 minutes per phone), `apk_experiment_runner.exe` automatically:
+1. Launches `com.osproject.canaryapp/.MainActivity` via `am start -W`.
+2. Writes a unique high-entropy canary across all 5 Android storage locations + Logcat (`BASELINE` only) and runs a positive control check.
+3. Triggers real OS exits (`HOME`, `BACK`, `FORCE_STOP`, `LOW_MEM_KILL`, `CRASH` via `Os.kill(..., SIGSEGV)`).
+4. Checks real process survival (`pidof com.osproject.canaryapp`) and verifies whether `onStop()` / `onDestroy()` actually ran.
+5. Pulls all 5 on-device storage files via `adb exec-out run-as` + checks `adb logcat -d`.
+6. Runs SQLite `SELECT` **and** raw binary carving (`Carve=0/1`) on the **actual pulled on-device `canary_store.db`** (including `SECURE_WIPE`).
+7. Measures **real on-device Shannon entropy** (`entropy_db_bits`, `entropy_file_bits`) from the pulled device files.
 
 ---
 
-## 2. Rashad's Core Role & Remaining Deliverables
+## Step-by-Step Instructions for Each of Your 3–4 Android Phones
 
-Now that the physical trials are completed and compiled, your core responsibilities are:
-1. **Statistical Plotting & Figure Generation:** Producing publication-quality charts and Shannon entropy plots from the master dataset.
-2. **Cross-OS Comparative Analysis:** Explaining why the kernel preemption trap holds true even on the newest Android 17 architecture.
-3. **Report Authorship:** Writing the dedicated sections on Statistical Evaluation, Cross-Device Divergence, and Shannon Entropy.
+Repeat these steps for each physical phone you have:
 
----
+### Step 1: Connect the Phone via USB
+1. Enable **Developer Options** (*Settings → About Phone → tap Build Number 7 times*).
+2. Enable **USB Debugging** (*Settings → Developer Options → USB Debugging ON*).
+   * *Note for Xiaomi / Redmi / POCO phones:* Also turn ON **"Install via USB"** and **"USB debugging (Security settings)"** right below USB Debugging.
+3. Plug the phone into your laptop via USB, choose **"Transferring files / Android Auto"**, and tap **"Always allow from this computer" → Allow**.
 
-## 3. Tool: Automated Statistical Plotter (`scripts/generate_report_charts.py`)
+### Step 2: Run the 1-Click Batch Script
+Double-click **`scripts\run_apk_batch.bat`** in the project root folder.
 
-A turnkey Python plotter has been built for your role: `scripts/generate_report_charts.py`.
+When prompted, enter:
+* **Operator Name:** `RASHAD`
+* **Device Tag:** e.g. `GALAXY_A56`, `RASHAD_DEV2`, `RASHAD_DEV3`, `RASHAD_DEV4`
+* **Output CSV filename:** Use a unique name per phone, e.g.:
+  * Phone 1: `apk_runs_rashad_a56.csv`
+  * Phone 2: `apk_runs_rashad_dev2.csv`
+  * Phone 3: `apk_runs_rashad_dev3.csv`
+  * Phone 4: `apk_runs_rashad_dev4.csv`
 
-### How to Run:
-Open a command prompt in the project root and run:
-```cmd
-python scripts\generate_report_charts.py
-```
+*(Keep the phone screen unlocked/awake while the 100 trials run; each phone takes ~7–8 minutes.)*
 
-### What It Generates:
-The script automatically parses `output/master_compiled_experiment_data.csv` and outputs publication-ready vector SVG figures directly into `output/figures/`:
-1. **`output/figures/chart_setup_latency_comparison.svg`:**
-   * Bar chart comparing canary initialization latencies ($T_{setup}$) across all 4 devices.
-   * Demonstrates the speed advantages of UFS flash over budget eMMC flash.
-2. **`output/figures/chart_secure_wipe_latency.svg`:**
-   * Bar chart comparing the execution time of `SECURE_WIPE` ($T_{cleanup}$) across all 4 devices.
-   * Demonstrates the consistent $+66\%$ to $+98\%$ overhead of cryptographic overwriting.
-3. **`output/figures/chart_shannon_entropy_comparison.svg`:**
-   * Mathematical Shannon entropy analysis ($H(X) = -\sum P(x) \log_2 P(x)$):
-     * `BASELINE`: ~$4.2\text{ bits/byte}$ (structured ASCII/XML data).
-     * `PLAIN_CLEANUP`: $0.0\text{ bits/byte}$ (unlinked file).
-     * `SECURE_WIPE`: $0.0\text{ bits/byte}$ (zero-fill blocks).
-     * `HARDWARE_ENCRYPTED`: ~$7.95\text{ bits/byte}$ (true cryptographic entropy).
-
-*(Note: These SVG charts can be opened in any web browser, converted to PNG, or inserted directly into Word/LaTeX/PowerPoint).*
-
----
-
-## 4. Rashad's Report Writing Checklist
-
-When formatting the final submission paper matching Dr. Bilal Wajid's sample format (`Project - Part IV - Sample (B. Wajid).pdf`), Rashad is responsible for authoring:
-
-* [ ] **Section 4.2: Four-Device Empirical Timing Analysis**
-  * Present the comparative latency tables across Redmi 13, Galaxy A34, Galaxy A15, and Galaxy A56.
-  * Embed `chart_setup_latency_comparison.svg` and `chart_secure_wipe_latency.svg`.
-* [ ] **Section 4.3: Invariance Across OS Generations (Android 14 vs. Android 17)**
-  * Detail how your Galaxy A56 on Android 17 (API 37) proved that kernel preemption mechanics have not changed across Android versions ($T_{cleanup} = 0.000\text{ ms}$ on abrupt exits).
-* [ ] **Section 5: Shannon Information Entropy & Forensic Distinguishability**
-  * Present the mathematical formulation of Shannon Entropy.
-  * Embed `chart_shannon_entropy_comparison.svg`.
-  * Explain how forensic investigators distinguish between raw wiped space, plaintext artifacts, and encrypted ciphertext.
-* [ ] **Slide Preparation:**
-  * Prepare 2 presentation slides showcasing the 4-device comparison charts and the Android 17 OS findings.
+### Step 3: Send the Output CSVs Back to Ayub
+Once all your phones finish, send all `output\apk_runs_rashad_*.csv` files back to **Ayub** so we can:
+1. Merge all 6–7 physical devices (600–700 real-APK trials) into `output\master_apk_experiment_data.csv`.
+2. Run statistical significance tests (Mann-Whitney U / Welch's t-test / Kruskal-Wallis $p$-values).
+3. Generate the updated report charts (real on-device Shannon entropy, per-location persistence rates, SQLite forensic carving recovery rates, and process-table survival).
