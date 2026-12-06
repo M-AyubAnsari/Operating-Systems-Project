@@ -53,7 +53,7 @@ Then we close the app in **five different ways**:
 
 * **Muhammad Ayub Ansari:** Built the installable Android test app (`android_app/` -> `CanaryApp.apk`) and the C ADB runner (`src/apk_experiment_runner.c`), ran 300 trials on the Redmi 13, Galaxy A15, and Galaxy A34, and put together the statistical analysis and revised paper.
 * **Muhammad Rashad Wahedna:** Ran 400 cross-validation trials on the Galaxy A14 (Android 15), Galaxy A56 (two batches on Android 17), and Galaxy S26 Ultra (Android 17).
-* **Mahad Khan Khoso:** Designed the raw SQLite database carving approach (`src/forensic_carver.c`), multi-device data compilation (`src/data_compiler.c`), and presentation materials.
+* **Mahad Khan Khoso:** Designed the raw SQLite database carving approach, multi-device data compilation, and presentation materials.
 
 ---
 
