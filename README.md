@@ -1,213 +1,152 @@
 # Persistence of Sensitive Data on Android After App Closure
 
-**Course:** Applied Operating Systems, Cyber Defense and AI Agents  
-**Institution:** Habib University  
+**Course:** Applied Operating Systems, Cyber Defense and AI Agents (CS 330)  
+**Institution:** Habib University, Karachi, Pakistan  
 **Instructors:** Dr. Bilal Wajid, Z. Iqbal, S. Tahir, A. S. Shaikh  
 **Team Members:**
-- **Muhammad Ayub Ansari** (Target & Instrumentation Lead)
-- **Muhammad Rashad Wahedna** (Cross-Validation & Statistical Lead)
-- **Mahad Khan Khoso** (Storage Forensics & Data Compilation Lead)
+- **Muhammad Ayub Ansari**
+- **Muhammad Rashad Wahedna**
+- **Mahad Khan Khoso**
 
 ---
 
 ## What Is This Project About?
 
-When you close a mobile app on your phone, you probably assume that any sensitive data—like an authentication token, a session key, or temporary cache files—gets cleaned up or wiped. 
+When you close a mobile app on your phone, you normally assume that anything sensitive you typed—like a password, a session token, or private files—gets cleared.
 
-In this project, we wanted to test whether that assumption is actually true in the real world. 
+In this project, we wanted to see if that actually happens on real Android phones. Instead of using emulators, we built a real installable Android app (`CanaryApp.apk`) with real lifecycle callbacks (`onCreate`, `onStop`, `onDestroy`) and ran **700 live trials** across **seven batches (100 trials each)** on **six physical smartphones** running **Android 15, 16, and 17**.
 
-Instead of using virtual emulators (following our faculty's directive: *"Emulation won't work"*), we built a native low-level test system in pure C and tested it directly on **four physical Android smartphones** across **400 empirical trials**.
+In every trial, the app writes a unique test secret (a "canary" string) into **five places on the phone** plus the **system log**:
+1. Internal app files (`sensitive_vault.txt`)
+2. SQLite database (`canary_store.db`)
+3. SharedPreferences (`canary_prefs.xml`)
+4. Temporary app cache (`session_cache.tmp`)
+5. External app storage (`backup_token.dat`)
+6. Android system log (`logcat`, only when logging is turned on)
 
-We wrote unique cryptographic tokens (called "canaries") across five different Android storage locations:
-1. Internal App Files (`/data/data/.../files`)
-2. SQLite Database (`.db` B-Tree tables)
-3. SharedPreferences (`.xml` configuration files)
-4. Temporary App Cache (`/cache`)
-5. Android System Logs (`logcat` ring buffer)
-
-Then, we triggered five different ways an Android app can close or be terminated by the operating system:
+Then we close the app in **five different ways**:
 * **Graceful Exits:** Pressing the **Home** button or the **Back** button.
-* **Abrupt Exits:** Using **Force Stop** in Settings, letting the Android **Low Memory Killer (LMKD)** kill the app under memory pressure, or triggering an unhandled **Crash (SIGSEGV)**.
+* **Abrupt Exits:** Using **Force Stop**, simulating a **Low-Memory Kill** after pressing Home, or triggering a **Crash (`SIGSEGV`)** inside the app.
 
 ---
 
-## Key Findings (The Short Version)
+## What We Found (700 Trials)
 
-1. **The Kernel Preemption Trap (Why Mitigations Fail):**
-   * Under normal exits (Home or Back), user-space cleanup code runs properly, and sensitive data can be wiped.
-   * But whenever the app is closed abruptly (**Force Stop**, **Low Memory Killer**, or a **Crash**), **cleanup code NEVER runs** ($T_{cleanup} = 0.000\text{ ms}$ across 100% of our runs).
-   * **Why?** Because the Linux kernel kills the app instantly using `SIGKILL`. Android's standard cleanup methods (like `onDestroy()`) are completely bypassed. As a result, **100% of unencrypted data remains sitting on physical flash storage indefinitely**.
-2. **The "Plain Cleanup" Illusion in SQLite:**
-   * Many developers think running `DELETE FROM secrets;` erases their data. It does not!
-   * SQLite simply marks the database page as "unallocated" without overwriting the bytes. We built a custom binary carver tool in pure C (`forensic_carver.exe`) that recovered the plaintext canary tokens directly from the raw database file, even after SQL reported the table was completely empty.
-3. **Hardware Storage Controller Differences:**
-   * We found that physical flash storage hardware makes a big difference. Phones with **UFS flash storage** (like the Samsung Galaxy A34 and A15) executed secure overwrites **~38% to 42% faster** than phones with budget **eMMC flash storage** (like the Redmi 13).
-4. **Android 17 Validation:**
-   * Testing on Rashad's Samsung Galaxy A56 running **Android 17 (API level 37)** showed that this kernel preemption vulnerability remains identical even on the latest generation of Android.
-
----
-
-## Team Roles & Individual Contributions
-
-To cover the full scope of operating system internals and forensics, our work was split into three distinct technical leads:
-
-* **Muhammad Ayub Ansari (Target & Instrumentation Lead):**
-  * Wrote the low-level test application (`src/target_app.c`) and exit mode controller (`src/exit_controller.c`) in pure C.
-  * Statically compiled the ARM64 Linux ELF binary (`target_app_arm64`) for direct execution on Android.
-  * Executed 300 physical device trials across three phones (Redmi 13, Samsung Galaxy A34, and Samsung Galaxy A15).
-  * Analyzed Linux Page Cache delayed writebacks and Flash Translation Layer (FTL) wear-leveling mechanics.
-* **Mahad Khan Khoso (Storage Forensics & Data Compilation Lead):**
-  * Built the raw binary SQLite free-page forensic carver (`src/forensic_carver.c`) to extract lingering tokens from unallocated B-Tree database pages.
-  * Created the multi-device data aggregation pipeline in pure C (`src/data_compiler.c`) to merge and validate all 400 trials.
-  * Authored the storage forensics and database internals sections of the research report.
-* **Muhammad Rashad Wahedna (Cross-Validation & Statistical Lead):**
-  * Executed the 100-trial cross-validation batch on his physical Samsung Galaxy A56 5G running Android 17 (API 37).
-  * Built the automated statistical and Shannon Information Entropy plotting tool (`scripts/generate_report_charts.py`).
-  * Generated publication-quality vector SVG charts and authored the cross-device comparative analysis.
+1. **`onDestroy()` Cleanup Does Not Run When You Expect It To (H1 & H5):**
+   * **Pressing Home:** Kept the app alive in background memory in **100.0% (140 of 140)** of runs and triggered `onStop()`, but **never ran `onDestroy()` (0.0%)**, leaving all five storage locations untouched.
+   * **Abrupt Exits (Force Stop, Low-Memory Kill, Crash):** Killed the app immediately in **100.0% (420 of 420)** of runs and **skipped `onDestroy()` in every single run (0.0%)** across Android 15, 16, and 17.
+   * **Pressing Back:** Ran `onDestroy()` in **99.3% (139 of 140)** of runs (and 100% of all cleanup runs).
+2. **A Plain SQLite `DELETE` Does Not Erase the Bytes (H2):**
+   * On `BACK` exits under `PLAIN_CLEANUP`, normal SQLite `SELECT` queries returned **0 rows**, making the database look empty.
+   * However, pulling the database from the phone and scanning its raw bytes still recovered the canary in **100.0% (35 of 35)** of runs.
+   * Turning on `PRAGMA secure_delete = ON` and running `VACUUM` (`SECURE_WIPE`) dropped raw recovery to **0.0% (0 of 35)**.
+3. **System Log Leaks & Cleanup Limits (H3 & H4):**
+   * Leaving debug logging on (`BASELINE`) leaked the canary to `logcat` in **100.0% (175 of 175)** of runs. Turning logs off dropped log leaks to **0.0% (0 of 525)**.
+   * Out of all 20 combinations of configuration and exit mode, **only `SECURE_WIPE + BACK`** cleared all 7 checked channels.
+4. **On-Device Entropy & Time Cost:**
+   * Real Shannon entropy measured on the pulled files showed **4.46–4.50 bits/byte** for intact text files, **0.2686–0.2699 bits/byte** for unvacuumed databases (including `PLAIN_CLEANUP BACK`), and **0.2119 bits/byte** after `SECURE_WIPE BACK`.
+   * `SECURE_WIPE` added **52.2% to 136.0%** to cleanup time compared to `PLAIN_CLEANUP`, which was under **15 ms** per exit on every phone.
 
 ---
 
-## Directory & File Structure
+## Team Contributions
 
-Here is a simple map of what every folder and file in this repository does:
+* **Muhammad Ayub Ansari:** Built the installable Android test app (`android_app/` -> `CanaryApp.apk`) and the C ADB runner (`src/apk_experiment_runner.c`), ran 300 trials on the Redmi 13, Galaxy A15, and Galaxy A34, and put together the statistical analysis and revised paper.
+* **Muhammad Rashad Wahedna:** Ran 400 cross-validation trials on the Galaxy A14 (Android 15), Galaxy A56 (two batches on Android 17), and Galaxy S26 Ultra (Android 17).
+* **Mahad Khan Khoso:** Designed the raw SQLite database carving approach (`src/forensic_carver.c`), multi-device data compilation (`src/data_compiler.c`), and presentation materials.
+
+---
+
+## Project Folder Structure
 
 ```text
-├── docs/                                 # Complete documentation & research guides
-│   ├── EMPIRICAL_DATA_ANALYSIS_AND_FINDINGS.md  # Master research paper & data analysis
-│   ├── AYUB_WORK_SPEC.md                 # Ayub's instrumentation & kernel documentation
-│   ├── MAHAD_HANDOFF_GUIDE.md            # Mahad's forensics & data compilation guide
-│   ├── RASHAD_RUN_GUIDE.md               # Rashad's Android 17 & plotting guide
-│   └── EMULATOR_VS_PHONE.md              # Technical comparison of real silicon vs. QEMU
+├── android_app/                          # Android test app source & build scripts
+│   ├── AndroidManifest.xml
+│   ├── src/com/osproject/canaryapp/MainActivity.java
+│   ├── jni/native_canary.c
+│   └── build_apk.sh
 │
-├── src/                                  # Pure C source code
-│   ├── common.h                          # Shared structs, constants, and timing definitions
-│   ├── target_app.c                      # Core C test harness writing to 5 storage layers
-│   ├── exit_controller.c                 # C tool triggering the 5 OS termination modes
-│   ├── experiment_runner.c               # Master C orchestrator running the trial matrix
-│   ├── data_compiler.c                   # Multi-device CSV reconciliation pipeline in C
-│   ├── forensic_carver.c                 # Low-level SQLite B-Tree free-page carver in C
-│   ├── sqlite3.c                         # Official SQLite single-file C amalgamation
-│   └── sqlite3.h                         # Official SQLite header
+├── src/                                  # C source code
+│   ├── apk_experiment_runner.c           # ADB runner for the 700 APK trials
+│   ├── sqlite3.c / sqlite3.h             # SQLite amalgamation
+│   └── forensic_carver.c                 # Raw SQLite byte carver
 │
-├── output/                               # Empirical datasets & generated figures
-│   ├── master_compiled_experiment_data.csv # Master dataset (400 physical trials, 4 devices)
-│   ├── cross_device_statistical_summary.txt# Formatted statistical summary of all runs
-│   ├── experiment_runs_ayub.csv          # 100 runs on Xiaomi Redmi 13 (HyperOS / eMMC)
-│   ├── experiment_runs_samsung1.csv      # 100 runs on Samsung Galaxy A34 (OneUI 6 / UFS)
-│   ├── experiment_runs_samsung2.csv      # 100 runs on Samsung Galaxy A15 (OneUI 6 / UFS)
-│   ├── experiment_runs_rashad.csv        # 100 runs on Samsung Galaxy A56 (Android 17)
-│   └── figures/                          # Generated publication-quality vector charts
-│       ├── chart_setup_latency_comparison.svg
-│       ├── chart_secure_wipe_latency.svg
-│       └── chart_shannon_entropy_comparison.svg
+├── output/                               # 700-trial CSV data, stats, and figures
+│   ├── master_apk_experiment_data.csv    # Merged 700-trial dataset
+│   ├── apk_statistical_summary.txt       # Summary of averages, stats tests, and entropy
+│   ├── apk_runs_redmi13.csv              # 100 trials — Xiaomi Redmi 13 (Android 16)
+│   ├── apk_runs_samsung_a15.csv          # 100 trials — Samsung Galaxy A15 (Android 15)
+│   ├── apk_runs_samsung_a34.csv          # 100 trials — Samsung Galaxy A34 (Android 16)
+│   ├── apk_runs_rashad_a14.csv           # 100 trials — Samsung Galaxy A14 (Android 15)
+│   ├── apk_runs_rashad_a56.csv           # 100 trials — Samsung Galaxy A56 Batch 1 (Android 17)
+│   ├── apk_runs_rashad_a56_2.csv         # 100 trials — Samsung Galaxy A56 Batch 2 (Android 17)
+│   ├── apk_runs_rashad_s26_ultra.csv     # 100 trials — Samsung Galaxy S26 Ultra (Android 17)
+│   └── figures/apk/                      # 5 PNG charts used in the report
 │
-├── scripts/                              # Automated batch scripts & utilities
-│   ├── generate_report_charts.py         # Python script generating SVG charts & entropy
-│   ├── compile_data_mahad.bat            # 1-click script to run the C data compiler
-│   ├── run_batch_samsung1.bat            # Automated batch runner for Samsung Phone 1
-│   ├── run_batch_samsung2.bat            # Automated batch runner for Samsung Phone 2
-│   ├── run_batch_ayub.bat                # Automated batch runner for Redmi 13
-│   ├── run_batch_rashad.bat              # Automated batch runner for Galaxy A56
-│   ├── build.bat                         # Compiles all C tools for Windows using GCC
-│   └── build_android_arm64.bat           # Cross-compiles target app for Android ARM64
+├── scripts/                              # Python & batch scripts
+│   ├── analyze_apk_results.py            # Generates master CSV, stats, and 5 figures
+│   ├── generate_ieee_pdf.py              # Builds the 4-page IEEE PDF
+│   └── run_apk_batch.bat                 # Runs a 100-trial batch on a connected phone
 │
-├── adb.exe, AdbWinApi.dll, AdbWinUsbApi.dll # Portable Google Platform-Tools for ADB
-├── target_app_arm64                      # Pre-compiled static ARM64 ELF binary for Android
-├── target_app.exe                        # Pre-compiled Windows harness
-├── exit_controller.exe                   # Pre-compiled Windows exit controller
-├── experiment_runner.exe                 # Pre-compiled Windows experiment orchestrator
-├── data_compiler.exe                     # Pre-compiled Windows multi-device compiler
-├── forensic_carver.exe                   # Pre-compiled Windows SQLite forensic carver
-├── README.md                             # This self-explanatory guide
-└── .gitignore                            # Clean Git repository filter
+├── docs/                                 # Report & setup guides
+│   ├── FINAL_PAPER_REVISED.md
+│   ├── FINAL_PAPER_REVISED.html
+│   └── RASHAD_RUN_GUIDE.md
+│
+├── CanaryApp.apk                         # Signed test APK
+├── apk_experiment_runner.exe             # Pre-compiled Windows runner
+├── Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf
+├── adb.exe, AdbWinApi.dll, AdbWinUsbApi.dll
+└── README.md
 ```
 
 ---
 
-## How to Run the Project (Step-by-Step)
+## How to Run It
 
-You do **not** need to install complex dependencies or set up an entire Android development environment to inspect or verify our results. Everything is pre-compiled and ready to run.
-
-### Option 1: Quick Offline Demo (Takes 1 Minute on Any Laptop)
-
-You can test our tools directly on your PC without needing a physical phone connected:
-
-#### 1. Test the SQLite Forensic Carver:
-See for yourself how our C carver recovers data from unallocated SQLite pages after a deletion:
+### 1. Re-run the Analysis, Charts, and PDF (No Phone Needed)
+To recompute the stats and regenerate all 5 PNG charts from the 700 trials:
 ```cmd
-forensic_carver.exe test_database.db CANARY_
+python scripts\analyze_apk_results.py
 ```
-The tool will inspect the raw bytes of the database file and print a hex dump showing the exact byte offset and page number where lingering tokens survived.
 
-#### 2. Re-compile the Multi-Device Master Dataset:
-To run Mahad's C compiler that aggregates all 400 trials across all four devices:
+To rebuild the 4-page IEEE PDF:
 ```cmd
-data_compiler.exe
+python scripts\generate_ieee_pdf.py
 ```
-This automatically updates `output/master_compiled_experiment_data.csv` and produces `output/cross_device_statistical_summary.txt`.
 
-#### 3. Generate the Charts & Shannon Entropy Analysis:
-To run Rashad's Python plotting script that reads the master dataset and generates vector charts:
-```cmd
-python scripts\generate_report_charts.py
-```
-This will generate clean SVG charts in `output/figures/` which you can open in any web browser or Word document.
-
----
-
-### Option 2: Running on a Physical Android Phone over ADB
-
-If you have an Android phone and want to run live tests on physical silicon:
-
-1. **Enable Developer Options on the Phone:**
-   * Go to **Settings** > **About Phone**.
-   * Tap **Build Number** 7 times until you see *"You are now a developer!"*.
-2. **Enable USB Debugging:**
-   * Go to **Settings** > **Developer Options** > Turn on **USB Debugging**.
-3. **Connect the Phone via USB:**
-   * Plug the phone into your computer.
-   * In the USB popup on your phone, choose **"Transferring files / Android Auto"**.
-   * If an *"Allow USB debugging?"* prompt appears, check **"Always allow from this computer"** and tap **Allow**.
-4. **Deploy and Run:**
-   * Double-click `scripts\run_batch_samsung1.bat` (or whichever script corresponds to your device).
-   * The script will push `target_app_arm64` to `/data/local/tmp/target_app` on the phone, execute the automated test matrix, measure latencies, and save results to a CSV file in `output/`.
+### 2. Run a Live 100-Trial Batch on a Physical Phone
+1. Turn on **Developer Options** and **USB Debugging** on the Android phone and plug it in over USB.
+2. Check that ADB detects the phone:
+   ```cmd
+   adb.exe devices
+   ```
+3. Run the batch script:
+   ```cmd
+   scripts\run_apk_batch.bat MY_DEVICE output\apk_runs_my_device.csv
+   ```
 
 ---
 
-### Option 3: Compiling from Source Code
+## Phones Tested (700 Trials Total)
 
-If you want to re-compile the C source code yourself:
-
-* **To compile all Windows C tools (GCC / MinGW):**
-  ```cmd
-  scripts\build.bat
-  ```
-* **To cross-compile the Android ARM64 binary (`target_app_arm64`):**
-  ```cmd
-  scripts\build_android_arm64.bat
-  ```
-  *(Requires WSL or an `aarch64-linux-gnu-gcc` cross-compiler).*
+| Batch | Phone | Model | Android Version | Trials | Positive Control |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| **1** | Samsung Galaxy A14 | `SM-A145F` | Android 15 | 100 | 100.0% |
+| **2** | Samsung Galaxy A15 | `SM-A155F` | Android 15 | 100 | 100.0% |
+| **3** | Xiaomi Redmi 13 | `2404ARN45A` | Android 16 | 100 | 100.0% |
+| **4** | Samsung Galaxy A34 5G | `SM-A346E` | Android 16 | 100 | 100.0% |
+| **5** | Samsung Galaxy A56 5G (Batch 1) | `SM-A566B` | Android 17 | 100 | 100.0% |
+| **6** | Samsung Galaxy A56 5G (Batch 2) | `SM-A566B` | Android 17 | 100 | 100.0% |
+| **7** | Samsung Galaxy S26 Ultra | `SM-S948B` | Android 17 | 100 | 100.0% |
 
 ---
 
-## Physical Hardware Testbed Details
+## Report & Data Links
 
-| Property | Device 1 | Device 2 | Device 3 | Device 4 (Rashad) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Model** | Xiaomi Redmi 13 | Samsung Galaxy A34 5G | Samsung Galaxy A15 | Samsung Galaxy A56 5G |
-| **Model Number**| `2404ARN45A` | `SM-A346E` | `SM-A155F` | `SM-A566B` |
-| **OS Version** | Android 14 (HyperOS)| Android 14 (OneUI 6.0)| Android 14 (OneUI 6.0)| **Android 17 (API 37)** |
-| **Processor** | Helio G91-Ultra | Dimensity 1080 | Helio G99 (`mt6789`) | Exynos 1580 Octa |
-| **Storage** | **eMMC 5.1** Flash | **UFS 2.2** Flash | **UFS 2.2** Flash | **UFS 3.1** Flash |
-| **Trials Run** | **100 runs** | **100 runs** | **100 runs** | **100 runs** |
-| **Positive Control**| **100% Passed** | **100% Passed** | **100% Passed** | **100% Passed** |
-
----
-
-## Academic & Course References
-
-* **Main Research Findings & Data Report:** [docs/EMPIRICAL_DATA_ANALYSIS_AND_FINDINGS.md](docs/EMPIRICAL_DATA_ANALYSIS_AND_FINDINGS.md)
-* **Master Compiled CSV Dataset (400 Trials):** [output/master_compiled_experiment_data.csv](output/master_compiled_experiment_data.csv)
-* **Statistical Digest:** [output/cross_device_statistical_summary.txt](output/cross_device_statistical_summary.txt)
-* **Forensic SQLite Carver Source:** [src/forensic_carver.c](src/forensic_carver.c)
-* **Course Policy:** Conducted in accordance with Habib University Applied OS guidelines.
+* **Revised IEEE Paper (PDF):** [Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf](Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf)
+* **Revised Paper (Markdown):** [docs/FINAL_PAPER_REVISED.md](docs/FINAL_PAPER_REVISED.md)
+* **Master 700-Trial Dataset:** [output/master_apk_experiment_data.csv](output/master_apk_experiment_data.csv)
+* **Statistical Summary:** [output/apk_statistical_summary.txt](output/apk_statistical_summary.txt)
+* **Android App Source:** [android_app/src/com/osproject/canaryapp/MainActivity.java](android_app/src/com/osproject/canaryapp/MainActivity.java)
+* **ADB C Runner Source:** [src/apk_experiment_runner.c](src/apk_experiment_runner.c)
