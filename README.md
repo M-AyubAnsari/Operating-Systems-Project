@@ -85,12 +85,10 @@ Then we close the app in **five different ways**:
 │
 ├── scripts/                              # Python & batch scripts
 │   ├── analyze_apk_results.py            # Generates master CSV, stats, and 5 figures
-│   ├── generate_ieee_pdf.py              # Builds the 4-page IEEE PDF
 │   └── run_apk_batch.bat                 # Runs a 100-trial batch on a connected phone
 │
 ├── docs/                                 # Report & setup guides
 │   ├── FINAL_PAPER_REVISED.md
-│   ├── FINAL_PAPER_REVISED.html
 │   └── RASHAD_RUN_GUIDE.md
 │
 ├── CanaryApp.apk                         # Signed test APK
@@ -104,15 +102,10 @@ Then we close the app in **five different ways**:
 
 ## How to Run It
 
-### 1. Re-run the Analysis, Charts, and PDF (No Phone Needed)
+### 1. Re-run the Analysis and Charts (No Phone Needed)
 To recompute the stats and regenerate all 5 PNG charts from the 700 trials:
 ```cmd
 python scripts\analyze_apk_results.py
-```
-
-To rebuild the 4-page IEEE PDF:
-```cmd
-python scripts\generate_ieee_pdf.py
 ```
 
 ### 2. Run a Live 100-Trial Batch on a Physical Phone
