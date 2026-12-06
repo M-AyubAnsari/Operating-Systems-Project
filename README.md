@@ -93,7 +93,6 @@ Then we close the app in **five different ways**:
 │
 ├── CanaryApp.apk                         # Signed test APK
 ├── apk_experiment_runner.exe             # Pre-compiled Windows runner
-├── Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf
 ├── adb.exe, AdbWinApi.dll, AdbWinUsbApi.dll
 └── README.md
 ```
@@ -137,7 +136,6 @@ python scripts\analyze_apk_results.py
 
 ## Report & Data Links
 
-* **Revised IEEE Paper (PDF):** [Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf](Persistence_of_Sensitive_Data_on_Android_After_App_Closure_REVISED.pdf)
 * **Revised Paper (Markdown):** [docs/FINAL_PAPER_REVISED.md](docs/FINAL_PAPER_REVISED.md)
 * **Master 700-Trial Dataset:** [output/master_apk_experiment_data.csv](output/master_apk_experiment_data.csv)
 * **Statistical Summary:** [output/apk_statistical_summary.txt](output/apk_statistical_summary.txt)
